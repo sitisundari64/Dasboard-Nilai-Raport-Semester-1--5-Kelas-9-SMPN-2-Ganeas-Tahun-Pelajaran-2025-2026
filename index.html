@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Nilai Siswa — SMPN 2 Ganeas Sumedang</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --dark-teal: #063D31;
+    --main-teal: #085041;
+    --light-teal: #5DCAA5;
+    --salmon: #D85A30;
+    --bg: #EEF2F6;
+    --card: #ffffff;
+    --text-primary: #1a2e28;
+    --text-secondary: #4a6b5f;
+    --text-muted: #7a9990;
+    --border: #d4e2dd;
+    --sidebar-w: 220px;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--dark-teal);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    z-index: 10;
+  }
+
+  .sidebar-header {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .school-logo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .school-name {
+    text-align: center;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+
+  .school-name span {
+    display: block;
+    color: var(--light-teal);
+    font-size: 11px;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  .sidebar-nav {
+    padding: 20px 12px;
+    flex: 1;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0 8px;
+    margin-bottom: 8px;
+    margin-top: 16px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    color: rgba(255,255,255,0.6);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .nav-item.active { background: rgba(93,202,165,0.18); color: var(--light-teal); }
+
+  .nav-icon {
+    width: 16px; height: 16px;
+    opacity: 0.8;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 28px 28px 40px;
+    min-height: 100vh;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .topbar-title h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .topbar-title p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text-secondary);
+    transition: all 0.18s;
+  }
+
+  .pill:hover { border-color: var(--light-teal); color: var(--main-teal); }
+  .pill.active { background: var(--main-teal); border-color: var(--main-teal); color: #fff; }
+
+  /* KPI CARDS — TOP ROW (Z: scan left to right) */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent-color, var(--light-teal));
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(6,61,49,0.10);
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .badge-green { background: #e8f7f0; color: #0a6b43; }
+  .badge-red   { background: #fdecea; color: #b33000; }
+  .badge-blue  { background: #e6f0fb; color: #0f4a8a; }
+  .badge-orange{ background: #fef0e8; color: #913d10; }
+
+  /* MIDDLE ROW */
+  .middle-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  /* BOTTOM ROW */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+  }
+
+  .chart-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .chart-card-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  /* TABLE */
+  .rank-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .rank-table th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0 8px 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rank-table td {
+    padding: 8px 8px 8px 0;
+    border-bottom: 1px solid #f0f4f2;
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+
+  .rank-table tr:last-child td { border-bottom: none; }
+
+  .rank-badge {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 20px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .rank-1 { background: #f5d77a; color: #7a5c00; }
+  .rank-2 { background: #d0d4d8; color: #444; }
+  .rank-3 { background: #e8b88a; color: #6b3510; }
+  .rank-n { background: #eef2f6; color: var(--text-muted); }
+
+  .score-bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .score-bar-bg { flex: 1; height: 5px; background: #eef2f6; border-radius: 99px; }
+  .score-bar-fill { height: 5px; border-radius: 99px; background: var(--light-teal); transition: width 0.6s ease; }
+
+  .class-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .cls-a { background: #e6f0fb; color: #0f4a8a; }
+  .cls-b { background: #e8f7f0; color: #0a6b43; }
+  .cls-c { background: #fef0e8; color: #913d10; }
+
+  /* Legend row */
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Animated counter */
+  @keyframes countUp {
+    from { opacity: 0.4; transform: translateY(4px); }
+    to   { opacity: 1;   transform: translateY(0); }
+  }
+
+  .kpi-value.animating {
+    animation: countUp 0.4s ease;
+  }
+
+  /* FOOTER */
+  .footer-bar {
+    background: var(--dark-teal);
+    color: rgba(255,255,255,0.55);
+    text-align: center;
+    padding: 14px 28px;
+    font-size: 12px;
+    margin-left: var(--sidebar-w);
+    margin-top: 8px;
+  }
+
+  .footer-bar strong { color: rgba(255,255,255,0.85); }
+
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .middle-row, .bottom-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <img src="data:image/jpeg;base64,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" class="school-logo" alt="Logo SMPN 2 Ganeas" style="width:72px;height:72px;object-fit:contain;">
+    <div class="school-name">
+      SMPN 2 GANEAS
+      <span>Sumedang — Jawa Barat</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Dashboard</div>
+    <a class="nav-item active" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Overview Nilai
+    </a>
+    <a class="nav-item" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Data Siswa
+    </a>
+    <a class="nav-item" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Mata Pelajaran
+    </a>
+    <a class="nav-item" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Laporan
+    </a>
+
+    <div class="nav-label">Administrasi</div>
+    <a class="nav-item" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07 10 10 0 0 0 19.07 4.93z"/></svg>
+      Pengaturan
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    Tahun Pelajaran 2025/2026<br>Data real-time diperbarui
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main style="flex: 1; display: flex; flex-direction: column;">
+<div class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>Rekap Nilai Siswa</h1>
+      <p>71 siswa · 11 mata pelajaran · 5 semester</p>
+    </div>
+    <div class="filter-pills">
+      <button class="pill active" onclick="setFilter('all')">Semua Semester</button>
+      <button class="pill" onclick="setFilter(1)">Semester 1</button>
+      <button class="pill" onclick="setFilter(2)">Semester 2</button>
+      <button class="pill" onclick="setFilter(3)">Semester 3</button>
+      <button class="pill" onclick="setFilter(4)">Semester 4</button>
+      <button class="pill" onclick="setFilter(5)">Semester 5</button>
+    </div>
+  </div>
+
+  <!-- KPI ROW (Z-Pattern: TOP) -->
+  <div class="kpi-row">
+    <div class="kpi-card" style="--accent-color: #5DCAA5;">
+      <div class="kpi-label">Rata-rata Keseluruhan</div>
+      <div class="kpi-value" id="kpi-avg">83.28</div>
+      <span class="kpi-badge badge-green">↑ Di atas KKM</span>
+    </div>
+    <div class="kpi-card" style="--accent-color: #085041;">
+      <div class="kpi-label">Nilai Tertinggi</div>
+      <div class="kpi-value" id="kpi-max">88.68</div>
+      <span class="kpi-badge badge-blue">M. Rasya Alkathiri</span>
+    </div>
+    <div class="kpi-card" style="--accent-color: #D85A30;">
+      <div class="kpi-label">Nilai Terendah</div>
+      <div class="kpi-value" id="kpi-min">77.55</div>
+      <span class="kpi-badge badge-orange">Adhi Ramdhani</span>
+    </div>
+    <div class="kpi-card" style="--accent-color: #5DCAA5;">
+      <div class="kpi-label">Jumlah Siswa</div>
+      <div class="kpi-value" id="kpi-count">71</div>
+      <span class="kpi-badge badge-blue">3 Kelas (A, B, C)</span>
+    </div>
+  </div>
+
+  <!-- MIDDLE ROW (Z-Pattern: LEFT eye rest → RIGHT) -->
+  <div class="middle-row">
+    <!-- Main Chart: Grouped Bar -->
+    <div class="chart-card">
+      <div class="chart-card-title">Rata-rata per Mata Pelajaran</div>
+      <div class="chart-card-sub">Perbandingan nilai antar kelas A, B, dan C</div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#085041;"></span>Kelas A</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#5DCAA5;"></span>Kelas B</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#D85A30;"></span>Kelas C</span>
+      </div>
+      <div class="chart-wrap" style="height: 300px;">
+        <canvas id="mainBarChart" role="img" aria-label="Grouped bar chart rata-rata nilai per mata pelajaran untuk kelas A, B, C">Rata-rata nilai per mata pelajaran dipecah berdasarkan kelas.</canvas>
+      </div>
+    </div>
+
+    <!-- Supporting Chart: Donut -->
+    <div class="chart-card">
+      <div class="chart-card-title">Distribusi Kelas</div>
+      <div class="chart-card-sub">Komposisi siswa per kelas</div>
+      <div class="chart-wrap" style="height: 240px;">
+        <canvas id="donutChart" role="img" aria-label="Donut chart distribusi siswa per kelas">Distribusi siswa: Kelas A, B, C.</canvas>
+      </div>
+      <div id="donut-stats" style="margin-top: 16px;">
+        <div style="display: flex; justify-content: space-around; font-size: 12px; text-align: center;">
+          <div><div style="font-weight: 700; font-size: 18px; color: #085041;" id="stat-a">—</div><div style="color: var(--text-muted);">Kelas A</div></div>
+          <div><div style="font-weight: 700; font-size: 18px; color: #5DCAA5;" id="stat-b">—</div><div style="color: var(--text-muted);">Kelas B</div></div>
+          <div><div style="font-weight: 700; font-size: 18px; color: #D85A30;" id="stat-c">—</div><div style="color: var(--text-muted);">Kelas C</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW (Z-Pattern: diagonal flow) -->
+  <div class="bottom-row">
+    <!-- Horizontal Bar: Subject ranking -->
+    <div class="chart-card">
+      <div class="chart-card-title">Ranking Mata Pelajaran</div>
+      <div class="chart-card-sub">Rata-rata nilai tertinggi ke terendah</div>
+      <div class="chart-wrap" style="height: 330px;">
+        <canvas id="hbarChart" role="img" aria-label="Horizontal bar chart ranking mata pelajaran berdasarkan rata-rata nilai">Ranking mata pelajaran dari nilai tertinggi ke terendah.</canvas>
+      </div>
+    </div>
+
+    <!-- Vertical Bar: Semester trend -->
+    <div class="chart-card">
+      <div class="chart-card-title">Tren per Semester</div>
+      <div class="chart-card-sub">Rata-rata seluruh siswa</div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#085041;"></span>Kelas A</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#5DCAA5;"></span>Kelas B</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#D85A30;"></span>Kelas C</span>
+      </div>
+      <div class="chart-wrap" style="height: 270px;">
+        <canvas id="trendChart" role="img" aria-label="Line chart tren nilai rata-rata per semester">Tren nilai rata-rata per semester untuk kelas A, B, dan C.</canvas>
+      </div>
+    </div>
+
+    <!-- Table: Top 10 Siswa -->
+    <div class="chart-card">
+      <div class="chart-card-title">Top 10 Siswa</div>
+      <div class="chart-card-sub">Berdasarkan rata-rata akhir</div>
+      <table class="rank-table" id="topTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nama</th>
+            <th>Kls</th>
+            <th>Nilai</th>
+          </tr>
+        </thead>
+        <tbody id="topTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer-bar">
+  Copyright © 2026 &nbsp;|&nbsp; <strong>Siti Sundari, M.Pd</strong> &nbsp;·&nbsp; Kepala SMPN 2 Ganeas Sumedang
+</div>
+</main>
+
+<script>
+// ==================== DATA ====================
+const ALL_STUDENTS = [
+  {no:1,nama:"Aan Ali Fazri",kelas:"A",scores:{PAIB:[81,80,83,84,86],PKn:[81,81,80,82,87],BI:[85,86,80,82,83],MTK:[75,76,78,78,80],IPA:[80,80,82,84,85],IPS:[82,82,82,83,85],BIng:[84,83,82,82,82],TIK:[73,74,74,75,80],PJOK:[85,85,87,80,84],PKY:[84,86,78,82,91],BSunda:[78,80,81,82,82]},avg:81.597},
+  {no:2,nama:"Abi Ikhsan Yanuar",kelas:"C",scores:{PAIB:[78,78,79,81,85],PKn:[82,79,81,82,85],BI:[70,71,75,80,82],MTK:[80,78,75,76,80],IPA:[80,80,83,83,83],IPS:[77,77,78,79,79],BIng:[75,77,80,81,81],TIK:[72,73,74,75,80],PJOK:[83,80,83,77,83],PKY:[84,86,76,83,88],BSunda:[75,78,78,79,79]},avg:79.222},
+  {no:3,nama:"Adhi Ramdhani",kelas:"B",scores:{PAIB:[77,79,80,80,81],PKn:[81,80,80,81,85],BI:[77,77,77,74,81],MTK:[70,75,72,72,75],IPA:[75,80,80,82,82],IPS:[77,78,78,79,79],BIng:[70,72,72,75,76],TIK:[70,72,73,75,77],PJOK:[76,80,82,82,84],PKY:[84,86,76,81,80],BSunda:[70,75,76,77,78]},avg:77.545},
+  {no:4,nama:"Adiani Zahra",kelas:"C",scores:{PAIB:[84,85,87,89,90],PKn:[80,80,81,84,89],BI:[85,86,88,89,89],MTK:[83,86,86,86,88],IPA:[82,86,88,90,90],IPS:[82,82,83,85,85],BIng:[83,83,85,86,86],TIK:[81,82,83,84,85],PJOK:[81,83,87,87,89],PKY:[85,87,82,84,93],BSunda:[80,83,88,88,89]},avg:85.305},
+  {no:5,nama:"Ahmad Davi Wijaya Kusuma",kelas:"B",scores:{PAIB:[83,83,85,87,89],PKn:[76,78,80,82,88],BI:[72,77,80,84,85],MTK:[75,76,78,80,85],IPA:[80,80,82,84,84],IPS:[81,82,82,85,82],BIng:[80,80,82,83,84],TIK:[73,74,74,75,82],PJOK:[82,83,81,79,83],PKY:[84,86,80,83,89],BSunda:[80,83,84,84,86]},avg:81.406},
+  {no:6,nama:"Ahmad Ghani",kelas:"A",scores:{PAIB:[77,78,83,84,86],PKn:[77,77,80,81,85],BI:[70,73,80,82,82],MTK:[72,73,80,82,83],IPA:[80,82,84,84,85],IPS:[80,80,81,82,80],BIng:[70,73,80,81,81],TIK:[72,73,75,75,80],PJOK:[80,83,84,83,83],PKY:[84,86,80,82,91],BSunda:[75,78,78,80,79]},avg:79.828},
+  {no:7,nama:"Ahmad Pauzi Ridwan",kelas:"C",scores:{PAIB:[79,80,84,86,88],PKn:[80,84,80,82,89],BI:[79,79,80,84,86],MTK:[77,78,78,82,83],IPA:[83,84,85,85,86],IPS:[77,78,78,80,85],BIng:[76,78,81,83,83],TIK:[71,72,73,80,82],PJOK:[79,83,82,84,86],PKY:[84,87,82,83,91],BSunda:[73,78,80,82,84]},avg:81.412},
+  {no:8,nama:"Ainun Nurbaeti",kelas:"C",scores:{PAIB:[82,84,87,89,91],PKn:[88,85,83,84,90],BI:[83,85,86,89,90],MTK:[83,86,84,86,88],IPA:[85,86,90,92,93],IPS:[80,88,88,89,88],BIng:[87,87,88,92,92],TIK:[85,86,85,86,87],PJOK:[84,88,91,86,88],PKY:[84,87,82,83,91],BSunda:[85,86,87,89,90]},avg:86.865},
+  {no:9,nama:"Ajeng Susilawati",kelas:"B",scores:{PAIB:[82,83,88,89,91],PKn:[85,85,81,83,90],BI:[85,85,80,85,87],MTK:[70,82,82,83,85],IPA:[84,85,89,91,91],IPS:[78,80,79,80,85],BIng:[84,85,86,88,90],TIK:[85,86,86,86,87],PJOK:[81,89,89,84,86],PKY:[85,87,86,84,91],BSunda:[82,84,86,88,89]},avg:85.025},
+  {no:10,nama:"Arif Rahmat Hakim",kelas:"C",scores:{PAIB:[79,80,80,82,85],PKn:[82,80,80,80,85],BI:[71,73,77,81,82],MTK:[75,75,75,75,78],IPA:[80,80,83,87,87],IPS:[77,78,78,80,80],BIng:[75,73,75,77,77],TIK:[72,82,84,80,80],PJOK:[84,85,82,73,83],PKY:[84,86,79,81,87],BSunda:[78,80,80,80,80]},avg:79.674},
+  {no:11,nama:"Asya Nur Salsabila",kelas:"C",scores:{PAIB:[83,84,87,89,90],PKn:[79,80,81,83,89],BI:[83,84,85,86,87],MTK:[78,79,83,84,87],IPA:[83,85,87,89,89],IPS:[83,83,85,86,87],BIng:[85,85,86,88,88],TIK:[75,80,80,81,85],PJOK:[80,85,89,86,88],PKY:[85,88,84,83,92],BSunda:[80,83,85,86,88]},avg:84.603},
+  {no:12,nama:"Azis Fadillah Maulana",kelas:"A",scores:{PAIB:[80,80,83,85,86],PKn:[82,81,80,82,85],BI:[71,72,75,82,82],MTK:[80,80,80,80,82],IPA:[82,82,83,84,85],IPS:[78,78,79,80,85],BIng:[78,79,81,81,81],TIK:[73,74,75,80,83],PJOK:[82,86,90,85,87],PKY:[84,86,79,83,87],BSunda:[75,80,80,80,80]},avg:80.994},
+  {no:13,nama:"Cindy Rahayu",kelas:"C",scores:{PAIB:[85,86,88,90,93],PKn:[85,83,81,83,92],BI:[87,88,92,93,93],MTK:[87,90,90,91,93],IPA:[85,86,88,90,90],IPS:[80,81,88,89,95],BIng:[85,86,88,91,93],TIK:[80,85,86,90,91],PJOK:[82,85,89,90,92],PKY:[85,87,80,83,92],BSunda:[85,86,87,89,92]},avg:87.652},
+  {no:14,nama:"Cut Natasya Satriani",kelas:"A",scores:{PAIB:[80,80,86,88,89],PKn:[85,84,81,83,89],BI:[82,83,87,88,88],MTK:[82,85,85,85,88],IPA:[85,85,88,90,90],IPS:[78,79,79,80,85],BIng:[82,83,85,86,86],TIK:[78,80,81,83,88],PJOK:[79,86,87,85,88],PKY:[85,87,84,84,89],BSunda:[80,82,83,84,86]},avg:84.348},
+  {no:15,nama:"Desy Nur Lucyansyah",kelas:"A",scores:{PAIB:[84,86,87,89,92],PKn:[85,80,81,83,90],BI:[85,86,92,93,93],MTK:[85,88,91,91,93],IPA:[85,87,88,90,91],IPS:[80,81,82,85,90],BIng:[84,85,88,92,93],TIK:[87,88,89,91,92],PJOK:[84,89,89,90,92],PKY:[85,87,83,83,91],BSunda:[83,86,87,89,90]},avg:87.462},
+  {no:16,nama:"Deva Faudji Hikmatiyar",kelas:"A",scores:{PAIB:[79,80,83,85,87],PKn:[80,80,81,83,89],BI:[80,82,85,86,88],MTK:[80,82,84,86,90],IPA:[83,84,85,88,89],IPS:[85,83,85,86,86],BIng:[85,87,88,89,89],TIK:[82,83,83,83,88],PJOK:[87,89,92,89,91],PKY:[84,86,82,83,92],BSunda:[81,82,83,84,86]},avg:84.972},
+  {no:17,nama:"Diky Mulyadi",kelas:"C",scores:{PAIB:[79,80,84,86,89],PKn:[79,80,80,82,90],BI:[80,82,83,84,87],MTK:[78,80,81,81,85],IPA:[82,82,89,89,89],IPS:[81,81,81,82,86],BIng:[82,83,84,86,87],TIK:[75,76,78,80,85],PJOK:[84,85,89,89,91],PKY:[84,86,82,84,93],BSunda:[80,87,84,85,88]},avg:83.6},
+  {no:18,nama:"Doni Yudiansyah",kelas:"A",scores:{PAIB:[77,78,79,80,80],PKn:[80,84,80,80,85],BI:[77,77,77,79,79],MTK:[71,75,74,74,76],IPA:[80,80,82,82,83],IPS:[77,78,78,80,79],BIng:[70,71,73,75,77],TIK:[70,71,73,75,78],PJOK:[77,83,86,83,85],PKY:[83,86,82,81,86],BSunda:[70,74,75,76,78]},avg:78.218},
+  {no:19,nama:"Faisal Efendi",kelas:"C",scores:{PAIB:[79,79,83,85,87],PKn:[79,80,81,82,90],BI:[78,79,79,80,82],MTK:[82,83,83,85,90],IPA:[85,86,86,88,89],IPS:[81,81,81,82,80],BIng:[78,80,82,85,86],TIK:[81,82,82,82,90],PJOK:[80,83,89,90,92],PKY:[84,86,86,84,89],BSunda:[75,78,82,84,84]},avg:83.295},
+  {no:20,nama:"Fajar Rijki",kelas:"B",scores:{PAIB:[82,83,85,87,89],PKn:[83,83,82,83,90],BI:[72,72,77,78,85],MTK:[78,79,83,83,85],IPA:[80,80,85,87,87],IPS:[80,81,83,84,82],BIng:[82,82,83,84,85],TIK:[74,75,77,78,83],PJOK:[81,86,86,84,86],PKY:[85,87,78,83,87],BSunda:[80,82,83,84,85]},avg:82.32},
+  {no:21,nama:"Farah Amanda",kelas:"A",scores:{PAIB:[82,80,86,88,88],PKn:[85,84,81,83,89],BI:[83,84,87,88,88],MTK:[80,85,85,85,86],IPA:[84,84,88,90,90],IPS:[80,81,82,83,85],BIng:[80,81,81,83,83],TIK:[77,80,81,83,85],PJOK:[79,86,91,84,86],PKY:[85,87,86,84,89],BSunda:[80,82,84,85,86]},avg:84.231},
+  {no:22,nama:"Farhan Saeful Mu'iz",kelas:"B",scores:{PAIB:[84,83,86,88,90],PKn:[85,85,82,84,90],BI:[85,86,88,89,90],MTK:[88,90,89,90,93],IPA:[85,86,88,92,93],IPS:[80,81,82,85,86],BIng:[83,84,87,88,88],TIK:[80,81,82,85,90],PJOK:[83,89,86,90,92],PKY:[84,86,83,84,93],BSunda:[80,83,84,86,88]},avg:86.249},
+  {no:23,nama:"Fasha Taufik Ramdan",kelas:"A",scores:{PAIB:[80,82,87,89,92],PKn:[79,81,83,85,90],BI:[82,86,92,93,94],MTK:[81,85,88,88,90],IPA:[80,86,89,91,91],IPS:[83,82,85,86,88],BIng:[79,80,87,90,91],TIK:[84,85,90,90,90],PJOK:[85,85,90,85,89],PKY:[84,87,76,85,90],BSunda:[80,85,89,90,92]},avg:86.277},
+  {no:24,nama:"Giovani Askar Padilah",kelas:"B",scores:{PAIB:[80,81,83,86,88],PKn:[85,82,81,83,89],BI:[80,83,85,86,88],MTK:[79,85,85,85,87],IPA:[84,84,85,87,87],IPS:[80,81,83,85,85],BIng:[80,81,82,84,85],TIK:[80,82,82,84,88],PJOK:[83,87,89,87,89],PKY:[84,86,84,83,91],BSunda:[75,80,81,83,84]},avg:83.978},
+  {no:25,nama:"Herdyansah",kelas:"C",scores:{PAIB:[80,80,82,83,86],PKn:[77,78,80,80,85],BI:[72,77,80,81,81],MTK:[75,75,76,76,80],IPA:[80,80,83,87,88],IPS:[80,80,80,80,80],BIng:[73,75,76,78,78],TIK:[73,74,78,79,83],PJOK:[82,85,87,84,86],PKY:[84,86,83,80,88],BSunda:[75,78,78,79,79]},avg:80.089},
+  {no:26,nama:"Illyas Dwi Putra",kelas:"A",scores:{PAIB:[80,80,83,85,87],PKn:[83,83,80,82,88],BI:[79,80,81,82,85],MTK:[78,82,80,80,81],IPA:[82,82,84,87,87],IPS:[78,79,80,82,85],BIng:[79,80,82,84,84],TIK:[80,81,81,81,83],PJOK:[83,87,90,91,93],PKY:[84,86,82,82,91],BSunda:[75,80,81,82,82]},avg:82.751},
+  {no:27,nama:"Isfiana Khaerunnisa",kelas:"A",scores:{PAIB:[82,82,86,88,90],PKn:[85,85,80,83,90],BI:[84,85,90,91,92],MTK:[82,85,85,85,88],IPA:[83,84,88,90,90],IPS:[80,81,82,85,88],BIng:[83,84,86,87,88],TIK:[82,83,84,85,90],PJOK:[80,86,88,83,85],PKY:[85,87,82,83,89],BSunda:[82,83,85,86,88]},avg:85.335},
+  {no:28,nama:"Kaka Nugraha",kelas:"C",scores:{PAIB:[82,81,87,88,90],PKn:[85,83,82,84,89],BI:[82,85,88,89,89],MTK:[87,86,85,88,92],IPA:[85,86,88,92,92],IPS:[80,81,82,85,88],BIng:[82,83,84,86,86],TIK:[80,81,82,84,90],PJOK:[81,85,90,87,89],PKY:[84,86,82,84,89],BSunda:[78,80,84,85,86]},avg:85.295},
+  {no:29,nama:"Keisya Khoirunnisa",kelas:"B",scores:{PAIB:[82,83,88,89,87],PKn:[80,81,81,83,87],BI:[82,84,86,87,87],MTK:[78,78,83,85,86],IPA:[81,81,83,83,83],IPS:[83,83,85,85,80],BIng:[78,80,86,87,88],TIK:[75,76,80,83,86],PJOK:[82,80,86,90,92],PKY:[85,88,76,84,84],BSunda:[78,80,82,84,84]},avg:83.262},
+  {no:30,nama:"Kurniawan Juliana",kelas:"A",scores:{PAIB:[77,78,81,83,85],PKn:[80,80,80,81,86],BI:[70,70,73,78,80],MTK:[70,70,72,74,78],IPA:[75,80,82,83,83],IPS:[76,77,77,79,79],BIng:[70,75,78,79,79],TIK:[70,71,72,72,78],PJOK:[79,86,82,79,83],PKY:[84,86,76,81,80],BSunda:[70,75,78,78,78]},avg:77.775},
+  {no:31,nama:"Lingga Mohamad Alwi",kelas:"B",scores:{PAIB:[84,82,87,89,91],PKn:[86,85,83,84,90],BI:[80,83,83,84,88],MTK:[81,83,82,82,87],IPA:[85,86,86,88,88],IPS:[78,82,81,85,85],BIng:[82,82,83,84,88],TIK:[80,81,81,81,88],PJOK:[85,86,91,95,96],PKY:[84,86,83,85,84],BSunda:[75,80,81,82,86]},avg:84.548},
+  {no:32,nama:"Melinda Nur Aini",kelas:"C",scores:{PAIB:[82,83,88,90,91],PKn:[80,81,80,82,89],BI:[80,82,83,86,90],MTK:[78,80,80,82,85],IPA:[82,82,88,89,89],IPS:[82,82,83,84,85],BIng:[80,82,85,86,86],TIK:[73,75,77,80,83],PJOK:[78,84,85,83,85],PKY:[85,87,83,83,89],BSunda:[80,83,84,86,86]},avg:83.375},
+  {no:33,nama:"Mochamad Badar Jihad",kelas:"B",scores:{PAIB:[79,79,80,82,85],PKn:[78,79,80,82,89],BI:[71,75,78,79,82],MTK:[73,73,81,81,85],IPA:[80,80,84,87,87],IPS:[83,83,83,83,79],BIng:[78,78,79,82,83],TIK:[77,78,78,78,85],PJOK:[84,87,88,90,93],PKY:[84,86,82,82,87],BSunda:[79,80,81,82,83]},avg:81.535},
+  {no:34,nama:"Mochamad Rizal Ramadhan",kelas:"B",scores:{PAIB:[80,82,87,89,89],PKn:[85,84,83,84,90],BI:[72,73,76,85,90],MTK:[78,78,80,85,90],IPA:[80,80,83,86,88],IPS:[77,78,78,79,85],BIng:[85,85,86,87,89],TIK:[80,80,80,88,90],PJOK:[83,87,90,86,88],PKY:[84,86,81,84,91],BSunda:[82,84,85,87,88]},avg:83.797},
+  {no:35,nama:"Muhamad Afrizal",kelas:"C",scores:{PAIB:[80,79,85,84,89],PKn:[80,79,80,80,87],BI:[72,73,83,84,85],MTK:[80,80,83,85,89],IPA:[80,80,82,85,85],IPS:[78,78,78,80,82],BIng:[83,85,86,88,89],TIK:[82,82,73,74,85],PJOK:[83,80,86,84,86],PKY:[84,86,82,81,89],BSunda:[73,78,78,79,80]},avg:81.902},
+  {no:36,nama:"Muhamad Erlangga Adji",kelas:"C",scores:{PAIB:[79,80,83,85,87],PKn:[81,81,80,82,87],BI:[70,71,75,78,80],MTK:[73,73,83,83,83],IPA:[80,80,84,87,88],IPS:[77,78,79,80,85],BIng:[73,74,75,80,80],TIK:[73,74,78,79,83],PJOK:[78,83,90,87,89],PKY:[84,87,82,83,89],BSunda:[78,80,80,82,82]},avg:80.64},
+  {no:37,nama:"Muhamad Khoerul Azmi",kelas:"A",scores:{PAIB:[80,79,86,88,90],PKn:[80,80,81,83,90],BI:[80,82,86,87,88],MTK:[72,75,78,80,85],IPA:[81,81,85,86,87],IPS:[81,82,82,85,86],BIng:[75,78,83,84,85],TIK:[81,82,83,86,87],PJOK:[86,89,90,95,96],PKY:[85,87,82,83,90],BSunda:[81,82,83,84,88]},avg:83.84},
+  {no:38,nama:"Muhamad Kysan",kelas:"A",scores:{PAIB:[79,80,83,84,80],PKn:[83,81,80,80,85],BI:[71,72,75,80,80],MTK:[75,77,76,76,77],IPA:[81,81,82,85,85],IPS:[77,78,79,79,79],BIng:[80,80,82,82,82],TIK:[75,76,73,75,80],PJOK:[85,86,86,85,87],PKY:[84,86,84,80,86],BSunda:[76,79,80,80,78]},avg:80.151},
+  {no:39,nama:"Muhammad Rasya Alkathiri",kelas:"A",scores:{PAIB:[85,86,88,89,93],PKn:[83,84,84,85,92],BI:[85,88,90,91,93],MTK:[85,88,90,90,94],IPA:[85,87,90,93,94],IPS:[86,86,88,89,90],BIng:[88,88,93,93,93],TIK:[88,89,89,91,92],PJOK:[87,89,91,89,92],PKY:[84,88,85,86,91],BSunda:[85,86,88,90,91]},avg:88.683},
+  {no:40,nama:"Mumtaz Zahra",kelas:"C",scores:{PAIB:[85,86,88,90,93],PKn:[85,84,82,85,90],BI:[86,88,92,93,94],MTK:[85,87,87,88,91],IPA:[85,86,88,90,91],IPS:[85,86,88,89,90],BIng:[84,86,88,89,90],TIK:[81,83,84,86,87],PJOK:[80,87,89,80,85],PKY:[84,86,84,85,93],BSunda:[82,87,88,90,92]},avg:87.025},
+  {no:41,nama:"Mumun Muttakiyah",kelas:"C",scores:{PAIB:[80,80,84,85,88],PKn:[85,84,83,84,88],BI:[82,82,85,86,87],MTK:[82,86,85,85,85],IPA:[84,84,88,90,90],IPS:[80,81,82,85,82],BIng:[83,83,85,86,87],TIK:[80,81,82,84,85],PJOK:[79,83,93,84,86],PKY:[84,86,83,84,92],BSunda:[80,83,84,85,86]},avg:84.375},
+  {no:42,nama:"Najah Zahwa Ramadani",kelas:"B",scores:{PAIB:[85,86,87,89,92],PKn:[82,84,82,84,92],BI:[85,88,89,90,93],MTK:[83,88,87,90,93],IPA:[83,83,89,91,91],IPS:[82,82,85,88,90],BIng:[85,86,91,93,93],TIK:[82,84,85,86,90],PJOK:[85,85,89,87,90],PKY:[85,88,84,84,92],BSunda:[83,85,87,90,91]},avg:87.145},
+  {no:43,nama:"Nazwa Cinta Oktapiani",kelas:"B",scores:{PAIB:[84,85,87,89,89],PKn:[85,83,82,83,89],BI:[83,83,85,86,87],MTK:[80,85,85,85,87],IPA:[83,83,88,88,88],IPS:[80,81,81,83,85],BIng:[82,83,84,85,86],TIK:[80,81,82,83,85],PJOK:[81,85,88,90,92],PKY:[85,87,82,83,89],BSunda:[80,83,85,88,90]},avg:84.738},
+  {no:44,nama:"Nesta Ramdan Nugraha",kelas:"C",scores:{PAIB:[79,84,87,89,89],PKn:[85,84,81,84,89],BI:[84,85,85,87,89],MTK:[80,83,84,85,91],IPA:[85,85,92,92,92],IPS:[78,80,79,83,85],BIng:[83,84,87,89,90],TIK:[82,83,86,87,90],PJOK:[84,89,91,91,92],PKY:[84,86,83,83,90],BSunda:[80,83,85,86,87]},avg:85.658},
+  {no:45,nama:"Nika Musaropah",kelas:"B",scores:{PAIB:[82,81,87,87,86],PKn:[78,79,82,82,88],BI:[76,79,86,87,87],MTK:[78,78,83,83,85],IPA:[82,82,85,85,85],IPS:[81,81,82,82,80],BIng:[79,82,83,84,85],TIK:[81,82,83,85,86],PJOK:[81,83,91,81,83],PKY:[85,87,81,83,88],BSunda:[78,82,82,84,85]},avg:82.975},
+  {no:46,nama:"Nisa Rahma Dhiani",kelas:"B",scores:{PAIB:[79,80,83,84,88],PKn:[79,80,84,83,90],BI:[78,79,85,86,87],MTK:[78,80,81,82,87],IPA:[82,86,88,90,90],IPS:[82,82,82,83,80],BIng:[80,83,83,83,84],TIK:[81,82,83,84,86],PJOK:[80,86,89,84,86],PKY:[85,87,85,84,91],BSunda:[79,82,82,84,85]},avg:83.582},
+  {no:47,nama:"Putri Novia Khairunnisa",kelas:"A",scores:{PAIB:[82,83,87,89,92],PKn:[83,83,82,84,90],BI:[85,87,90,91,94],MTK:[82,83,85,86,88],IPA:[85,85,87,90,90],IPS:[80,81,82,85,88],BIng:[85,86,89,92,94],TIK:[82,83,84,86,90],PJOK:[85,83,89,83,86],PKY:[85,87,80,84,91],BSunda:[85,85,87,89,90]},avg:86.148},
+  {no:48,nama:"Radit Andita Katmana",kelas:"B",scores:{PAIB:[78,79,83,84,87],PKn:[85,83,82,83,88],BI:[71,72,77,82,83],MTK:[73,74,75,76,80],IPA:[80,80,83,87,87],IPS:[77,78,79,83,82],BIng:[75,77,79,80,80],TIK:[73,75,79,79,80],PJOK:[83,82,87,83,85],PKY:[84,86,85,83,89],BSunda:[75,78,79,80,81]},avg:80.538},
+  {no:49,nama:"Rafa Ibnu Akbar",kelas:"A",scores:{PAIB:[80,80,85,87,87],PKn:[82,80,80,82,88],BI:[71,73,77,79,81],MTK:[72,73,82,82,82],IPA:[81,81,86,88,88],IPS:[80,81,82,83,85],BIng:[80,80,85,86,86],TIK:[76,78,80,81,82],PJOK:[84,83,91,82,88],PKY:[84,86,82,83,85],BSunda:[80,81,81,83,84]},avg:81.985},
+  {no:50,nama:"Raisya Nurrizki",kelas:"B",scores:{PAIB:[82,83,88,90,93],PKn:[85,85,80,83,90],BI:[83,87,90,92,93],MTK:[83,88,90,91,93],IPA:[85,85,87,90,90],IPS:[80,88,85,89,90],BIng:[88,89,89,91,92],TIK:[86,87,91,92,92],PJOK:[83,86,84,83,85],PKY:[85,88,79,83,92],BSunda:[83,86,89,90,92]},avg:87.317},
+  {no:51,nama:"Ramdhan Hidayatuloh",kelas:"B",scores:{PAIB:[79,79,84,86,87],PKn:[78,78,82,84,89],BI:[72,77,80,84,85],MTK:[72,73,78,82,88],IPA:[82,82,83,87,88],IPS:[80,80,82,83,80],BIng:[75,76,77,80,81],TIK:[74,75,79,80,85],PJOK:[81,86,87,86,88],PKY:[84,86,85,84,88],BSunda:[75,80,80,80,80]},avg:81.418},
+  {no:52,nama:"Rangga Adhitya",kelas:"C",scores:{PAIB:[79,79,81,83,87],PKn:[83,80,81,82,88],BI:[71,72,75,80,80],MTK:[75,75,77,80,85],IPA:[80,80,83,84,84],IPS:[77,78,78,80,80],BIng:[85,85,85,84,86],TIK:[81,82,82,86,87],PJOK:[84,86,80,81,85],PKY:[84,86,81,82,91],BSunda:[78,80,81,81,82]},avg:81.508},
+  {no:53,nama:"Rangga Purnama",kelas:"B",scores:{PAIB:[78,79,81,84,80],PKn:[82,80,80,80,87],BI:[70,71,75,80,80],MTK:[72,72,74,75,80],IPA:[80,80,83,83,83],IPS:[77,78,78,79,80],BIng:[78,77,79,80,80],TIK:[74,75,75,75,80],PJOK:[81,80,84,80,83],PKY:[84,86,76,82,83],BSunda:[83,80,78,80,80]},avg:79.148},
+  {no:54,nama:"Revani Nailah",kelas:"C",scores:{PAIB:[79,81,87,88,88],PKn:[82,82,80,82,88],BI:[73,75,77,78,87],MTK:[75,80,82,84,85],IPA:[80,80,86,88,88],IPS:[78,79,83,83,80],BIng:[80,80,82,84,86],TIK:[74,75,79,80,83],PJOK:[82,85,85,82,86],PKY:[84,86,80,83,91],BSunda:[80,82,83,86,86]},avg:82.2},
+  {no:55,nama:"Revina Nadirah",kelas:"C",scores:{PAIB:[80,82,87,88,88],PKn:[83,82,80,82,88],BI:[72,74,77,78,87],MTK:[75,78,82,82,85],IPA:[80,80,86,88,88],IPS:[78,79,83,85,85],BIng:[78,79,81,83,86],TIK:[71,72,77,79,82],PJOK:[82,85,86,82,86],PKY:[84,86,78,83,91],BSunda:[80,82,83,85,88]},avg:81.994},
+  {no:56,nama:"Reza Maulana Yusuf",kelas:"A",scores:{PAIB:[82,81,83,86,88],PKn:[80,80,81,82,90],BI:[78,80,83,84,86],MTK:[75,77,80,82,85],IPA:[80,81,83,87,88],IPS:[81,81,83,85,85],BIng:[76,79,80,82,82],TIK:[74,75,78,79,85],PJOK:[82,87,90,86,88],PKY:[84,86,82,82,93],BSunda:[75,80,80,81,82]},avg:82.314},
+  {no:57,nama:"Riski Hermawan",kelas:"B",scores:{PAIB:[80,82,85,77,80],PKn:[82,84,85,78,88],BI:[80,82,80,78,79],MTK:[70,70,76,74,78],IPA:[81,82,84,84,84],IPS:[83,86,88,80,79],BIng:[80,81,78,77,78],TIK:[79,82,83,78,80],PJOK:[85,80,79,80,83],PKY:[83,85,88,78,87],BSunda:[84,85,86,79,78]},avg:80.978},
+  {no:58,nama:"Risma Kania Putri",kelas:"C",scores:{PAIB:[83,84,88,89,89],PKn:[85,84,82,83,89],BI:[81,83,85,86,88],MTK:[82,85,85,85,88],IPA:[84,85,88,90,90],IPS:[80,81,82,85,85],BIng:[83,84,84,86,87],TIK:[82,84,85,86,88],PJOK:[83,89,89,84,86],PKY:[85,87,87,85,90],BSunda:[82,85,87,88,89]},avg:85.425},
+  {no:59,nama:"Sandi Saputra",kelas:"B",scores:{PAIB:[80,80,85,86,87],PKn:[83,81,81,82,88],BI:[82,82,85,85,85],MTK:[78,81,81,82,84],IPA:[82,82,83,87,88],IPS:[77,80,78,80,80],BIng:[80,80,80,82,83],TIK:[73,74,76,77,80],PJOK:[80,80,90,87,89],PKY:[84,86,82,82,87],BSunda:[75,80,81,82,83]},avg:81.991},
+  {no:60,nama:"Sandrina Meita Kirana Yusup",kelas:"C",scores:{PAIB:[82,83,88,89,91],PKn:[85,85,83,84,90],BI:[80,82,88,90,91],MTK:[82,82,90,90,91],IPA:[85,86,88,88,90],IPS:[80,85,83,84,85],BIng:[85,87,89,90,91],TIK:[82,84,87,90,91],PJOK:[84,85,90,84,87],PKY:[85,87,81,86,92],BSunda:[83,84,85,86,89]},avg:86.268},
+  {no:61,nama:"Septiani Putri Aeni",kelas:"B",scores:{PAIB:[82,83,87,89,90],PKn:[85,83,83,84,90],BI:[73,75,80,85,88],MTK:[82,82,85,85,88],IPA:[85,85,88,89,90],IPS:[86,86,86,86,85],BIng:[83,83,86,87,88],TIK:[78,80,82,90,91],PJOK:[82,84,91,90,92],PKY:[85,87,80,82,92],BSunda:[84,84,84,86,87]},avg:85.148},
+  {no:62,nama:"Sherin Putri Aini",kelas:"A",scores:{PAIB:[82,81,87,88,88],PKn:[79,80,81,83,89],BI:[80,84,86,87,87],MTK:[78,78,82,84,86],IPA:[82,83,88,88,89],IPS:[82,82,83,85,85],BIng:[80,80,83,84,84],TIK:[73,74,77,80,83],PJOK:[80,78,87,85,87],PKY:[84,87,82,83,90],BSunda:[79,82,83,85,86]},avg:83.148},
+  {no:63,nama:"Silsi Rosyida",kelas:"A",scores:{PAIB:[82,82,87,88,88],PKn:[81,82,81,83,88],BI:[80,80,83,85,86],MTK:[80,83,80,80,82],IPA:[84,84,88,89,89],IPS:[78,81,79,80,82],BIng:[80,82,84,85,85],TIK:[73,75,79,80,82],PJOK:[77,78,89,82,84],PKY:[84,86,81,84,87],BSunda:[80,82,83,85,86]},avg:82.683},
+  {no:64,nama:"Siska Karina Aprilia",kelas:"A",scores:{PAIB:[82,83,88,89,89],PKn:[85,83,81,83,89],BI:[73,75,82,83,86],MTK:[83,86,83,85,87],IPA:[85,85,87,89,90],IPS:[80,81,83,85,88],BIng:[85,86,90,91,92],TIK:[75,78,80,80,85],PJOK:[83,85,90,87,89],PKY:[85,87,84,83,91],BSunda:[82,85,86,88,89]},avg:84.782},
+  {no:65,nama:"Siti Naila Rohmah",kelas:"C",scores:{PAIB:[83,84,87,88,90],PKn:[85,83,82,83,89],BI:[71,75,80,81,90],MTK:[80,83,83,85,90],IPA:[85,86,86,89,90],IPS:[80,81,85,86,85],BIng:[83,94,87,89,91],TIK:[73,80,81,82,90],PJOK:[82,85,93,86,88],PKY:[85,87,82,84,87],BSunda:[80,85,86,88,89]},avg:84.751},
+  {no:66,nama:"Syakira Khanza Aulia",kelas:"A",scores:{PAIB:[83,84,87,89,88],PKn:[85,86,82,84,89],BI:[82,84,90,91,91],MTK:[81,85,88,88,90],IPA:[85,85,88,90,91],IPS:[78,82,82,85,88],BIng:[86,89,89,92,93],TIK:[82,83,84,86,88],PJOK:[84,83,89,85,87],PKY:[85,87,82,85,87],BSunda:[85,85,87,89,90]},avg:86.222},
+  {no:67,nama:"Tiara Anggraeni",kelas:"B",scores:{PAIB:[85,86,87,89,92],PKn:[82,85,82,84,92],BI:[80,88,92,93,94],MTK:[83,90,91,94,93],IPA:[85,87,89,91,92],IPS:[82,82,88,89,90],BIng:[87,87,89,92,93],TIK:[82,85,86,88,91],PJOK:[85,86,90,88,90],PKY:[84,87,81,84,92],BSunda:[85,87,89,90,92]},avg:87.751},
+  {no:68,nama:"Tubagus Heryanto",kelas:"A",scores:{PAIB:[78,79,80,82,85],PKn:[85,80,80,82,86],BI:[70,71,71,71,80],MTK:[73,73,78,78,80],IPA:[80,80,84,87,87],IPS:[77,77,79,80,82],BIng:[78,78,79,80,80],TIK:[74,75,77,76,80],PJOK:[82,85,90,89,91],PKY:[84,86,85,83,86],BSunda:[78,80,81,81,81]},avg:80.255},
+  {no:69,nama:"Vivit Sukaesih",kelas:"B",scores:{PAIB:[82,83,88,89,90],PKn:[82,82,81,83,90],BI:[83,85,86,87,89],MTK:[78,79,83,85,88],IPA:[85,85,86,88,88],IPS:[84,83,85,86,88],BIng:[80,82,85,87,87],TIK:[87,88,88,86,90],PJOK:[86,85,87,88,90],PKY:[84,87,84,84,87],BSunda:[82,85,86,88,89]},avg:85.502},
+  {no:70,nama:"Wawa Awaludin",kelas:"B",scores:{PAIB:[79,80,84,85,87],PKn:[80,80,80,81,88],BI:[79,79,77,80,81],MTK:[75,80,75,76,80],IPA:[83,83,83,84,84],IPS:[78,79,79,80,82],BIng:[76,71,78,80,80],TIK:[70,72,73,73,80],PJOK:[79,78,84,82,84],PKY:[84,87,77,81,81],BSunda:[73,76,78,79,79]},avg:79.603},
+  {no:71,nama:"Yuli Milannisa Putri",kelas:"A",scores:{PAIB:[82,83,87,89,90],PKn:[82,83,81,83,89],BI:[83,85,86,87,89],MTK:[78,80,83,85,88],IPA:[83,84,86,88,88],IPS:[82,82,83,84,85],BIng:[82,83,85,87,87],TIK:[81,82,83,86,87],PJOK:[79,86,86,84,86],PKY:[84,87,81,85,89],BSunda:[83,85,87,88,89]},avg:84.702}
+];
+
+const SUBJECTS = ['PAIB','PKn','B. Indo','MTK','IPA','IPS','B. Ing','TIK','PJOK','Prakarya','B. Sunda'];
+const SUBJECT_KEYS = ['PAIB','PKn','BI','MTK','IPA','IPS','BIng','TIK','PJOK','PKY','BSunda'];
+
+let currentFilter = 'all';
+let chartMain, chartDonut, chartHBar, chartTrend;
+
+function getSemIdx(filter) {
+  if (filter === 'all') return [0,1,2,3,4];
+  return [parseInt(filter)-1];
+}
+
+function getStudentAvg(student, semIdxs) {
+  let total = 0, count = 0;
+  SUBJECT_KEYS.forEach(k => {
+    semIdxs.forEach(i => { total += student.scores[k][i]; count++; });
+  });
+  return count ? total/count : 0;
+}
+
+function getSubjectAvg(students, key, semIdxs) {
+  let total = 0, count = 0;
+  students.forEach(s => {
+    semIdxs.forEach(i => { total += s.scores[key][i]; count++; });
+  });
+  return count ? total/count : 0;
+}
+
+function getClassStudents(kelas) {
+  return ALL_STUDENTS.filter(s => s.kelas === kelas);
+}
+
+// Animate counter
+function animateVal(el, to, dec=2) {
+  const from = parseFloat(el.textContent.replace(/[^0-9.]/g,'')) || 0;
+  const dur = 600, steps = 30;
+  let step = 0;
+  el.classList.add('animating');
+  const iv = setInterval(() => {
+    step++;
+    const val = from + (to - from) * (step/steps);
+    el.textContent = val.toFixed(dec);
+    if (step >= steps) {
+      el.textContent = to.toFixed(dec);
+      el.classList.remove('animating');
+      clearInterval(iv);
+    }
+  }, dur/steps);
+}
+
+function updateKPIs(semIdxs) {
+  const avgs = ALL_STUDENTS.map(s => getStudentAvg(s, semIdxs));
+  const overall = avgs.reduce((a,b)=>a+b,0)/avgs.length;
+  const maxVal = Math.max(...avgs);
+  const minVal = Math.min(...avgs);
+  const maxStud = ALL_STUDENTS[avgs.indexOf(maxVal)];
+  const minStud = ALL_STUDENTS[avgs.indexOf(minVal)];
+
+  animateVal(document.getElementById('kpi-avg'), overall);
+  animateVal(document.getElementById('kpi-max'), maxVal);
+  animateVal(document.getElementById('kpi-min'), minVal);
+  animateVal(document.getElementById('kpi-count'), ALL_STUDENTS.length, 0);
+
+  document.querySelector('#kpi-max + .kpi-badge').textContent = maxStud.nama.split(' ').slice(0,2).join(' ');
+  document.querySelector('#kpi-min + .kpi-badge').textContent = minStud.nama.split(' ').slice(0,2).join(' ');
+}
+
+function updateMainBar(semIdxs) {
+  const classes = ['A','B','C'];
+  const colors = ['#085041','#5DCAA5','#D85A30'];
+  const datasets = classes.map((cls, ci) => {
+    const studs = getClassStudents(cls);
+    return {
+      label: 'Kelas ' + cls,
+      data: SUBJECT_KEYS.map(k => parseFloat(getSubjectAvg(studs, k, semIdxs).toFixed(2))),
+      backgroundColor: colors[ci],
+      borderRadius: 3,
+    };
+  });
+
+  if (chartMain) {
+    chartMain.data.datasets = datasets;
+    chartMain.update();
+  } else {
+    chartMain = new Chart(document.getElementById('mainBarChart'), {
+      type: 'bar',
+      data: { labels: SUBJECTS, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { font: { size: 10 }, autoSkip: false, maxRotation: 35 }, grid: { display: false } },
+          y: { min: 70, max: 95, ticks: { font: { size: 10 } }, grid: { color: '#f0f4f2' } }
+        }
+      }
+    });
+  }
+}
+
+function updateDonut(semIdxs) {
+  const avgs = {
+    A: getClassStudents('A').map(s => getStudentAvg(s, semIdxs)),
+    B: getClassStudents('B').map(s => getStudentAvg(s, semIdxs)),
+    C: getClassStudents('C').map(s => getStudentAvg(s, semIdxs))
+  };
+  const counts = [avgs.A.length, avgs.B.length, avgs.C.length];
+  const classAvgs = [
+    (avgs.A.reduce((a,b)=>a+b,0)/avgs.A.length).toFixed(2),
+    (avgs.B.reduce((a,b)=>a+b,0)/avgs.B.length).toFixed(2),
+    (avgs.C.reduce((a,b)=>a+b,0)/avgs.C.length).toFixed(2),
+  ];
+
+  document.getElementById('stat-a').textContent = classAvgs[0];
+  document.getElementById('stat-b').textContent = classAvgs[1];
+  document.getElementById('stat-c').textContent = classAvgs[2];
+
+  if (chartDonut) {
+    chartDonut.data.datasets[0].data = counts;
+    chartDonut.update();
+  } else {
+    chartDonut = new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Kelas A','Kelas B','Kelas C'],
+        datasets: [{ data: counts, backgroundColor: ['#085041','#5DCAA5','#D85A30'], borderWidth: 0 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'rect' }
+          }
+        }
+      }
+    });
+  }
+}
+
+function updateHBar(semIdxs) {
+  const subjectAvgs = SUBJECT_KEYS.map(k =>
+    parseFloat(getSubjectAvg(ALL_STUDENTS, k, semIdxs).toFixed(2))
+  );
+  const paired = SUBJECTS.map((s,i) => [s, subjectAvgs[i]]).sort((a,b) => b[1]-a[1]);
+  const labels = paired.map(p => p[0]);
+  const data = paired.map(p => p[1]);
+  const colors = data.map(d => d >= 83 ? '#085041' : d >= 80 ? '#5DCAA5' : '#D85A30');
+
+  if (chartHBar) {
+    chartHBar.data.labels = labels;
+    chartHBar.data.datasets[0].data = data;
+    chartHBar.data.datasets[0].backgroundColor = colors;
+    chartHBar.update();
+  } else {
+    chartHBar = new Chart(document.getElementById('hbarChart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{ data, backgroundColor: colors, borderRadius: 3, label: 'Rata-rata' }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { min: 75, max: 90, ticks: { font: { size: 10 } }, grid: { color: '#f0f4f2' } },
+          y: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+function updateTrend(semIdxs) {
+  const sems = semIdxs.length === 1 ? semIdxs : [0,1,2,3,4];
+  const labels = sems.map(i => 'Sem '+(i+1));
+  const classes = ['A','B','C'];
+  const colors = ['#085041','#5DCAA5','#D85A30'];
+  const datasets = classes.map((cls, ci) => {
+    const studs = getClassStudents(cls);
+    const data = sems.map(si => {
+      let total = 0;
+      studs.forEach(s => SUBJECT_KEYS.forEach(k => { total += s.scores[k][si]; }));
+      return parseFloat((total / (studs.length * SUBJECT_KEYS.length)).toFixed(2));
+    });
+    return {
+      label: 'Kelas '+cls,
+      data,
+      borderColor: colors[ci],
+      backgroundColor: colors[ci]+'22',
+      tension: 0.35,
+      fill: false,
+      pointRadius: 5,
+      pointBackgroundColor: colors[ci],
+      borderWidth: 2,
+    };
+  });
+
+  if (chartTrend) {
+    chartTrend.data.labels = labels;
+    chartTrend.data.datasets = datasets;
+    chartTrend.update();
+  } else {
+    chartTrend = new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { font: { size: 11 } }, grid: { color: '#f0f4f2' } },
+          y: { min: 78, max: 90, ticks: { font: { size: 10 } }, grid: { color: '#f0f4f2' } }
+        }
+      }
+    });
+  }
+}
+
+function updateTopTable(semIdxs) {
+  const ranked = ALL_STUDENTS.map(s => ({
+    ...s, filteredAvg: getStudentAvg(s, semIdxs)
+  })).sort((a,b) => b.filteredAvg - a.filteredAvg).slice(0,10);
+
+  const tbody = document.getElementById('topTableBody');
+  tbody.innerHTML = ranked.map((s, i) => {
+    const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n';
+    const barW = Math.round(((s.filteredAvg - 77) / (90 - 77)) * 100);
+    const clsCls = s.kelas==='A'?'cls-a':s.kelas==='B'?'cls-b':'cls-c';
+    return `<tr>
+      <td><span class="rank-badge ${rankClass}">${i+1}</span></td>
+      <td style="max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px;">${s.nama.split(' ').slice(0,2).join(' ')}</td>
+      <td><span class="class-pill ${clsCls}">${s.kelas}</span></td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:${barW}%"></div></div>
+          <span style="font-size:11px;font-weight:600;min-width:32px;">${s.filteredAvg.toFixed(1)}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  const pillIdx = ['all',1,2,3,4,5].indexOf(f);
+  document.querySelectorAll('.pill')[pillIdx].classList.add('active');
+
+  const semIdxs = getSemIdx(f);
+  updateKPIs(semIdxs);
+  updateMainBar(semIdxs);
+  updateDonut(semIdxs);
+  updateHBar(semIdxs);
+  updateTrend(semIdxs);
+  updateTopTable(semIdxs);
+}
+
+// Init
+window.addEventListener('DOMContentLoaded', () => {
+  setFilter('all');
+});
+</script>
+</body>
+</html>
